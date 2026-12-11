@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>9:16 Deterministic Stage</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #0a0a0a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    #stage {
+      width: 1080px;
+      height: 1920px;
+      position: relative;
+      overflow: hidden;
+      transform-origin: center center;
+      background: #111;
+    }
+    /* Safe zone guide (remove or hide in production): 140px top, 380px bottom, 60px sides */
+    .safe-zone {
+      position: absolute;
+      top: 140px;
+      bottom: 380px;
+      left: 60px;
+      right: 60px;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas" width="1080" height="1920"></canvas>
+    <div class="safe-zone"></div>
+  </div>
+
+  <script>
+    const DURATION = 8.0;
+    const stage = document.getElementById('stage');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+
+    function fitStage() {
+      const scale = Math.min(window.innerWidth / 1080, window.innerHeight / 1920);
+      stage.style.transform = `scale(${scale})`;
+    }
+    window.addEventListener('resize', fitStage);
+    fitStage();
+
+    // Pure function of time t in [0, DURATION]
+    window.seek = function (t) {
+      const time = ((t % DURATION) + DURATION) % DURATION;
+      ctx.clearRect(0, 0, 1080, 1920);
+      // TODO: Draw frame from `time`
+    };
+
+    const params = new URLSearchParams(window.location.search);
+    const frozenT = params.get('t');
+    if (frozenT !== null && !Number.isNaN(parseFloat(frozenT))) {
+      window.seek(parseFloat(frozenT));
+    } else {
+      let start = null;
+      function loop(ts) {
+        if (start === null) start = ts;
+        const elapsed = (ts - start) / 1000;
+        window.seek(elapsed);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>
